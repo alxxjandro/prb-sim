@@ -4,7 +4,8 @@
       "Bash(rm /Users/alonsoparra/Desktop/repos/prb-sim/src/counter.js)",
       "Bash(rm -rf /Users/alonsoparra/Desktop/repos/prb-sim/src/assets)",
       "Bash(mkdir -p /Users/alonsoparra/Desktop/repos/prb-sim/src/scene /Users/alonsoparra/Desktop/repos/prb-sim/src/simulation /Users/alonsoparra/Desktop/repos/prb-sim/src/ui)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(npm i *)"
     ]
   }
 }

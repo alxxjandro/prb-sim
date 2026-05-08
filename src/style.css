@@ -98,6 +98,122 @@ canvas { display: block; }
   max-width: 240px;
 }
 
+/* ── Help button (top-right) ── */
+#help-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 11;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(26, 26, 31, 0.7);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e5e5e5;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#help-btn:hover { background: rgba(42, 42, 54, 0.9); }
+
+/* ── Help modal ── */
+#help-modal {
+  display: none;
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+#help-modal.open {
+  display: flex;
+  pointer-events: auto;
+}
+#help-modal-box {
+  background: rgba(26, 26, 31, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 20px 24px;
+  max-width: 420px;
+  width: calc(100vw - 48px);
+  color: #e5e5e5;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+#help-modal-box p {
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0 0 12px;
+  opacity: 0.88;
+}
+#help-modal-box p:last-of-type { margin-bottom: 18px; }
+#help-close {
+  display: block;
+  margin: 0 auto;
+  padding: 6px 22px;
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-radius: 5px;
+  color: #3b82f6;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+#help-close:hover { background: rgba(59, 130, 246, 0.28); }
+
+/* ── Mobile responsive (≤ 768 px) ── */
+@media (max-width: 768px) {
+  /* lil-gui: full-width bottom sheet */
+  #gui-container {
+    bottom: 0;
+    right: 0;
+    left: 0;
+    width: 100%;
+    max-height: 40vh;
+    overflow-y: auto;
+    border-radius: 8px 8px 0 0;
+  }
+  #gui-container > .lil-gui {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+
+  /* Overlay panel: compact, legend scrolls horizontally */
+  #overlay-panel {
+    padding: 8px 10px;
+    max-width: calc(100vw - 28px);
+  }
+  #overlay-panel h1  { font-size: 10.5px; }
+  #overlay-subtitle  { font-size: 8.5px; }
+  #overlay-legend {
+    flex-direction: row;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #overlay-legend::-webkit-scrollbar { display: none; }
+  #overlay-legend li { font-size: 9px; flex-shrink: 0; }
+
+  /* Help button: shift left of top-right corner to avoid overlap with panel */
+  #help-btn { top: 10px; right: 10px; }
+}
+
 /* ── CSS2D floating layer labels ── */
 .scene-label {
   color: #e5e5e5;

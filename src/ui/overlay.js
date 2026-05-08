@@ -1,17 +1,21 @@
 /**
  * overlay.js — Top-left HTML info panel (title, subtitle, colour legend,
- * efficiency bar) and optional CSS2D floating labels anchored to scene
- * positions.
- * Exports createOverlay(scene) → { css2dRenderer, setVisible(bool),
- *                                   updateEfficiency(pct) }.
+ * efficiency bar), CSS2D floating layer labels, and help modal.
+ * Exports createOverlay(scene) → {
+ *   css2dRenderer,
+ *   setVisible(bool),          — HTML panel only
+ *   setLabels3DVisible(bool),  — CSS2D labelGroup visibility
+ *   setLabels3DOpacity(alpha), — per-element opacity for distance fade
+ *   updateEfficiency(pct),
+ * }.
  *
- * The entire panel and all labels have pointer-events: none so mouse input
- * reaches the Three.js canvas unobstructed.
+ * All overlay elements use pointer-events: none; interactive elements
+ * (help button, modal) restore pointer-events only when active.
  */
 
 import { Group } from 'three'
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
-import { COLORS, DIM } from '../config.js'
+import { COLORS } from '../config.js'
 
 // ── Legend entries (§5.1 palette) ────────────────────────────────────────────
 const LEGEND_ITEMS = [
@@ -23,7 +27,6 @@ const LEGEND_ITEMS = [
 ]
 
 // ── CSS2D label anchors [x, y, z, text] ──────────────────────────────────────
-// Positioned at scene locations clearly associated with each feature.
 const LABEL_ANCHORS = [
   [  9.2,  0.50, 0, 'Acuífero'   ],
   [  9.2, -2.00, 0, 'Acuitardo'  ],
@@ -35,28 +38,40 @@ export function createOverlay(scene) {
   const panel = _buildPanel()
   document.body.appendChild(panel)
 
-  const { css2dRenderer, labelGroup } = _buildLabels(scene)
+  const { css2dRenderer, labelGroup, labelElements } = _buildLabels(scene)
+
+  _buildHelp()
 
   window.addEventListener('resize', () => {
     css2dRenderer.setSize(window.innerWidth, window.innerHeight)
   })
 
+  // Controls the HTML info panel only (title, legend, efficiency bar)
   function setVisible(v) {
     panel.style.display = v ? '' : 'none'
-    labelGroup.visible  = v
   }
 
-  // Updates the efficiency indicator bar and percentage text.
-  // pct is the raw slider value (50–99); mapped directly to bar width.
+  // Controls the CSS2D 3D floating labels (visibility in Three.js scene)
+  function setLabels3DVisible(v) {
+    labelGroup.visible = v
+  }
+
+  // Updates DOM opacity on each label element — used for camera-distance fade.
+  // alpha: 0 (transparent) → 1 (fully visible). Safe to call every frame.
+  function setLabels3DOpacity(alpha) {
+    const v = String(Math.max(0, Math.min(1, alpha)))
+    for (const el of labelElements) el.style.opacity = v
+  }
+
   function updateEfficiency(pct) {
-    document.getElementById('efficiency-pct').textContent  = pct + '%'
+    document.getElementById('efficiency-pct').textContent      = pct + '%'
     document.getElementById('efficiency-bar-fill').style.width = pct + '%'
   }
 
-  return { css2dRenderer, setVisible, updateEfficiency }
+  return { css2dRenderer, setVisible, setLabels3DVisible, setLabels3DOpacity, updateEfficiency }
 }
 
-// ── Internal helpers ──────────────────────────────────────────────────────────
+// ── Internal builders ─────────────────────────────────────────────────────────
 
 function _buildPanel() {
   const panel = document.createElement('div')
@@ -85,7 +100,6 @@ function _buildLegend() {
     const swatch = document.createElement('span')
     swatch.className        = 'legend-swatch'
     swatch.style.background = color
-    // ZVI (#2a2a2a) is near-black — border makes it visible on the dark panel
     if (color === COLORS.ZVI) {
       swatch.style.border = '1px solid rgba(255,255,255,0.35)'
     }
@@ -96,7 +110,6 @@ function _buildLegend() {
     li.appendChild(text)
     ul.appendChild(li)
   }
-
   return ul
 }
 
@@ -110,7 +123,7 @@ function _buildEfficiencyBar() {
   labelText.textContent = 'Eficiencia barrera'
   const pctSpan = document.createElement('span')
   pctSpan.id = 'efficiency-pct'
-  pctSpan.textContent = '95%'  // matches simParams default
+  pctSpan.textContent = '95%'
   labelRow.appendChild(labelText)
   labelRow.appendChild(pctSpan)
 
@@ -138,12 +151,14 @@ function _buildLabels(scene) {
   el.style.zIndex        = '4'
   document.body.appendChild(el)
 
-  const labelGroup = new Group()
+  const labelGroup    = new Group()
+  const labelElements = []
 
   for (const [x, y, z, text] of LABEL_ANCHORS) {
     const div = document.createElement('div')
     div.className   = 'scene-label'
     div.textContent = text
+    labelElements.push(div)  // kept for setLabels3DOpacity
 
     const obj = new CSS2DObject(div)
     obj.position.set(x, y, z)
@@ -151,5 +166,54 @@ function _buildLabels(scene) {
   }
 
   scene.add(labelGroup)
-  return { css2dRenderer, labelGroup }
+  return { css2dRenderer, labelGroup, labelElements }
+}
+
+function _buildHelp() {
+  // ── Help button ──
+  const btn = document.createElement('button')
+  btn.id        = 'help-btn'
+  btn.textContent = '?'
+  btn.setAttribute('aria-label', 'Ayuda — qué es una PRB')
+  document.body.appendChild(btn)
+
+  // ── Modal ──
+  const modal = document.createElement('div')
+  modal.id = 'help-modal'
+  modal.setAttribute('role', 'dialog')
+  modal.setAttribute('aria-modal', 'true')
+
+  const box = document.createElement('div')
+  box.id = 'help-modal-box'
+
+  const p1 = document.createElement('p')
+  p1.textContent =
+    'Una Barrera Reactiva Permeable (PRB) es una pared porosa de hierro ' +
+    'cero-valente (ZVI) instalada perpendicularmente al flujo de aguas ' +
+    'subterráneas contaminadas. Al pasar por el hierro, los solventes ' +
+    'clorados como TCE y PCE se degradan en etileno y cloruro, productos ' +
+    'no tóxicos, sin necesidad de bombeo ni consumo de energía.'
+
+  const p2 = document.createElement('p')
+  p2.textContent =
+    'Esta visualización es una herramienta pedagógica, no un simulador ' +
+    'físico. Las partículas representan el transporte de contaminantes de ' +
+    'forma estilizada; los valores del panel provienen de fuentes ' +
+    'científicas publicadas.'
+
+  const closeBtn = document.createElement('button')
+  closeBtn.id          = 'help-close'
+  closeBtn.textContent = 'Cerrar'
+
+  box.appendChild(p1)
+  box.appendChild(p2)
+  box.appendChild(closeBtn)
+  modal.appendChild(box)
+  document.body.appendChild(modal)
+
+  // Event handlers
+  btn.addEventListener('click', () => modal.classList.add('open'))
+  closeBtn.addEventListener('click', () => modal.classList.remove('open'))
+  // Close on backdrop click (click outside the box)
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open') })
 }

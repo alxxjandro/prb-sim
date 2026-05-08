@@ -91,8 +91,11 @@ export function createControlPanel(state, refs) {
     )
     .name("presetCorteLateral");
 
-  // Populated in Fase 7 — stored in state now so overlay.js can read it
   vistaFolder.add(state, "mostrarEtiquetas").name("mostrarEtiquetas");
+
+  // CSS2D floating labels (Acuífero, Acuitardo, Barrera ZVI, Fuente).
+  // Defaults to false on mobile (< 768 px) — set in simParams at startup.
+  vistaFolder.add(state, "mostrarEtiquetas3D").name("mostrarEtiquetas3D");
 
   return gui;
 }

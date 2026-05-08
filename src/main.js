@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import Stats                  from 'three/addons/libs/stats.module.js'
 import { createScene }        from './scene/setup.js'
 import { createGeology }      from './scene/geology.js'
+import { createVegetation }   from './scene/vegetation.js'
 import { createBarrier }      from './scene/barrier.js'
 import { createFlowArrows }   from './scene/flowArrows.js'
 import { createPlume }        from './simulation/plume.js'
@@ -15,12 +16,13 @@ import { createControlPanel } from './ui/controlPanel.js'
 import { createOverlay }      from './ui/overlay.js'
 import { DIM }                from './config.js'
 
-// ── Scene setup ──────────────────────────────────────────────────────────────
+// ── Scene setup ───────────────────────────────────────────────────────────────
 
 const { scene, camera, renderer, controls } = createScene()
 document.body.appendChild(renderer.domElement)
 
-createGeology(scene)
+const geology = createGeology(scene)
+createVegetation(scene, geology)
 const barrier    = createBarrier(scene)
 const flowArrows = createFlowArrows(scene)
 const plume      = createPlume(scene)
@@ -45,26 +47,35 @@ const simParams = {
   mostrarComposicion: true,
   // ── Vista ──
   mostrarEtiquetas:   true,
+  // CSS2D labels hidden by default on narrow viewports to reduce clutter
+  mostrarEtiquetas3D: window.innerWidth >= 768,
 }
 
 createControlPanel(simParams, { camera, controls, plume, flowArrows, barrier })
 
 const overlay = createOverlay(scene)
-overlay.updateEfficiency(simParams.eficiencia)  // sync bar with initial state
+overlay.updateEfficiency(simParams.eficiencia)
+overlay.setLabels3DVisible(simParams.mostrarEtiquetas3D)
 
-// ── Stats.js ─────────────────────────────────────────────────────────────────
+// ── Stats.js ──────────────────────────────────────────────────────────────────
+// Hidden by default. Show with: ?debug in URL, or press S to toggle.
 
 const stats = new Stats()
-stats.showPanel(0)  // 0 = FPS panel
+stats.showPanel(0)
 document.body.appendChild(stats.dom)
-// Press S to toggle Stats visibility
+stats.dom.style.display = 'none'  // hidden until explicitly requested
+
+if (new URLSearchParams(window.location.search).has('debug')) {
+  stats.dom.style.display = ''
+}
+
 window.addEventListener('keydown', e => {
   if (e.key === 's' || e.key === 'S') {
     stats.dom.style.display = stats.dom.style.display === 'none' ? '' : 'none'
   }
 })
 
-// ── Intro camera animation (§8) ───────────────────────────────────────────────
+// ── Intro camera animation ────────────────────────────────────────────────────
 // Zoom-in from (30, 10, 30) → (15, 5, 15) over 1.5 s, ease-out cubic.
 
 const INTRO_FROM = new THREE.Vector3(30, 10, 30)
@@ -73,14 +84,13 @@ const INTRO_DUR  = 1.5   // seconds
 
 camera.position.copy(INTRO_FROM)
 camera.lookAt(0, 0, 0)
-controls.enabled = false   // keep OrbitControls dormant during animation
+controls.enabled = false
 
 let introElapsed = 0
 let introActive  = true
 
 // ── Barrier hover tooltip ─────────────────────────────────────────────────────
-// Invisible hit-zone box covering the PRB volume; raycasting on the thin
-// InstancedMesh is unreliable, so we use a dedicated transparent mesh.
+// Invisible hit-zone box covering the PRB volume.
 
 const barrierHitZone = new THREE.Mesh(
   new THREE.BoxGeometry(DIM.BARRIER_W, DIM.BARRIER_H, DIM.BARRIER_D),
@@ -90,7 +100,6 @@ scene.add(barrierHitZone)
 
 const tooltip = document.createElement('div')
 tooltip.id = 'barrier-tooltip'
-// One-line summary of reductive dechlorination (§4.5) — confirmed in sources
 tooltip.textContent = 'Fe⁰ + TCE/PCE → etileno + Cl⁻ (no tóxicos)  |  PCE→TCE→cis-DCE→VC→C₂H₄'
 document.body.appendChild(tooltip)
 
@@ -105,8 +114,9 @@ window.addEventListener('mousemove', e => {
 })
 
 // ── Change trackers (avoid DOM writes every frame) ────────────────────────────
-let prevEtiquetas  = simParams.mostrarEtiquetas
-let prevEficiencia = simParams.eficiencia
+let prevEtiquetas   = simParams.mostrarEtiquetas
+let prevEtiquetas3D = simParams.mostrarEtiquetas3D
+let prevEficiencia  = simParams.eficiencia
 
 // ── Render loop ───────────────────────────────────────────────────────────────
 
@@ -139,18 +149,27 @@ function animate() {
   renderer.render(scene, camera)
   overlay.css2dRenderer.render(scene, camera)
 
-  // Stats (must come after render calls to measure a complete frame)
+  // Stats — after render calls so it measures a complete frame
   stats.update()
 
-  // Barrier tooltip via raycasting
+  // CSS2D label opacity fade: full at d < 18, zero at d > 30
+  const camDist   = camera.position.length()
+  const labelAlpha = camDist < 18 ? 1 : camDist > 30 ? 0 : 1 - (camDist - 18) / 12
+  overlay.setLabels3DOpacity(labelAlpha)
+
+  // Barrier tooltip via raycasting (mouse only — no mobile equivalent)
   raycaster.setFromCamera(mouse, camera)
   const hits = raycaster.intersectObject(barrierHitZone)
   tooltip.style.display = hits.length > 0 ? 'block' : 'none'
 
-  // Reactive toggles — only touch DOM when values actually change
+  // Reactive toggles — touch DOM only when state actually changes
   if (simParams.mostrarEtiquetas !== prevEtiquetas) {
     overlay.setVisible(simParams.mostrarEtiquetas)
     prevEtiquetas = simParams.mostrarEtiquetas
+  }
+  if (simParams.mostrarEtiquetas3D !== prevEtiquetas3D) {
+    overlay.setLabels3DVisible(simParams.mostrarEtiquetas3D)
+    prevEtiquetas3D = simParams.mostrarEtiquetas3D
   }
   if (simParams.eficiencia !== prevEficiencia) {
     overlay.updateEfficiency(simParams.eficiencia)
