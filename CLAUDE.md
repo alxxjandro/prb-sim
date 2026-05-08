@@ -1,4 +1,4 @@
-# Sistema MUN — Simulación de Barrera Reactiva Permeable (PRB)
+# Reto Marte — Simulación de Barrera Reactiva Permeable (PRB)
 
 > Este documento es el contexto persistente del proyecto. Claude Code debe leerlo al inicio de cada sesión y respetar todas sus restricciones. Las decisiones aquí están justificadas por fuentes científicas (ver sección final). No reemplazar valores ni proporciones sin actualizar este documento.
 
@@ -11,6 +11,7 @@ Visualización 3D interactiva en Three.js que demuestra el principio de funciona
 **Caso de uso**: hackathon "Reto Marte". Escenario actual = Tierra (baseline). Escenario Marte queda fuera del scope de esta iteración.
 
 **Audiencia dual**:
+
 - Lego: debe entender el flujo "agua sucia → barrera → agua limpia" de un vistazo.
 - Experto: las proporciones, materiales, y parámetros del panel deben ser defendibles ante alguien que haya leído los papers de Singh et al. (2023), Budania & Dangayach (2023), Scherer et al. (2000).
 
@@ -79,6 +80,7 @@ v_seepage = (K · i) / n_e
 ```
 
 Rangos realistas para los sliders:
+
 - **K** (conductividad hidráulica): 0.5–80 m/día para acuíferos de arena/grava (datos USGS Cape Cod).
 - **i** (gradiente hidráulico): 0.001–0.05 (típico de campo).
 - **n_e** (porosidad efectiva): 0.25–0.35 (constante interna, no slider).
@@ -117,18 +119,18 @@ Productos finales: **etileno + agua + iones cloruro (Cl⁻)** — no tóxicos.
 
 ### 5.1 Paleta (fondo oscuro, contraste cuidado)
 
-| Elemento | Color hex | Notas |
-|---|---|---|
-| Fondo (clearColor) | `#1a1a1f` | Casi negro, ligeramente azulado |
-| Capa fill / superficie | `#8b6f47` | Marrón cálido |
-| Acuífero (arena/grava) | `#d4b896` | Beige (estándar en diagramas) |
-| Acuitardo | `#5a3a28` | Marrón oscuro |
-| Pluma contaminada | `#a855f7` | Púrpura, opacity 0.6 |
-| Agua tratada | `#3b82f6` | Azul |
-| ZVI en barrera | `#2a2a2a` | Casi negro |
-| Arena en barrera | `#d4b896` | Mismo beige del acuífero |
-| Flechas de flujo | `#ef4444` | Rojo (universalmente "dirección") |
-| Etiquetas/texto UI | `#e5e5e5` | Gris claro sobre fondo oscuro |
+| Elemento               | Color hex | Notas                             |
+| ---------------------- | --------- | --------------------------------- |
+| Fondo (clearColor)     | `#1a1a1f` | Casi negro, ligeramente azulado   |
+| Capa fill / superficie | `#8b6f47` | Marrón cálido                     |
+| Acuífero (arena/grava) | `#d4b896` | Beige (estándar en diagramas)     |
+| Acuitardo              | `#5a3a28` | Marrón oscuro                     |
+| Pluma contaminada      | `#a855f7` | Púrpura, opacity 0.6              |
+| Agua tratada           | `#3b82f6` | Azul                              |
+| ZVI en barrera         | `#2a2a2a` | Casi negro                        |
+| Arena en barrera       | `#d4b896` | Mismo beige del acuífero          |
+| Flechas de flujo       | `#ef4444` | Rojo (universalmente "dirección") |
+| Etiquetas/texto UI     | `#e5e5e5` | Gris claro sobre fondo oscuro     |
 
 ### 5.2 Cámara
 
@@ -163,6 +165,7 @@ Productos finales: **etileno + agua + iones cloruro (Cl⁻)** — no tóxicos.
 Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que la actual funciona.
 
 ### Fase 0 — Limpieza del scaffold de Vite
+
 - Borrar `src/counter.js`, `src/javascript.svg`, `public/vite.svg`.
 - Vaciar `src/style.css` y dejar solo reset básico + `body { margin: 0; overflow: hidden; background: #1a1a1f; }`.
 - Vaciar `src/main.js`.
@@ -171,6 +174,7 @@ Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que 
 - **Verificación**: `npm run dev` arranca sin errores en consola, página en blanco con fondo oscuro.
 
 ### Fase 1 — Escena base
+
 - En `src/scene/setup.js`: exportar `createScene()` que devuelve `{ scene, camera, renderer, controls }`.
   - Renderer con `setClearColor('#1a1a1f')`, `setPixelRatio(window.devicePixelRatio)`.
   - PerspectiveCamera según §5.2.
@@ -180,6 +184,7 @@ Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que 
 - **Verificación**: cubo visible en el centro, fondo oscuro, se puede orbitar con el mouse, no hay errores al redimensionar.
 
 ### Fase 2 — Estratigrafía estática
+
 - En `src/config.js`: definir todas las constantes de §5.1 (colores) y §5.4 (dimensiones).
 - En `src/scene/geology.js`: exportar `createGeology(scene)` que crea las 3 capas con `BoxGeometry` + `MeshStandardMaterial`, las añade a la escena, y devuelve referencias a cada mesh para uso posterior.
 - Decoración mínima opcional: 2–3 árboles low-poly (cono verde + cilindro marrón) sobre la superficie, esparcidos en X y Z.
@@ -187,6 +192,7 @@ Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que 
 - **Verificación**: corte estratigráfico claro, las 3 capas distinguibles a primera vista, escala razonable respecto a la cámara.
 
 ### Fase 3 — La barrera (PRB)
+
 - En `src/scene/barrier.js`: exportar `createBarrier(scene)`.
 - Volumen externo: `BoxGeometry(0.6, 5.0, 8.0)` con material casi transparente (wireframe opcional) que define el contorno.
 - Relleno granular: `InstancedMesh` con `SphereGeometry(0.05)`, ~300–500 instancias distribuidas pseudoaleatoriamente dentro del volumen. Cada instancia recibe color aleatorio: 80% probabilidad ZVI (`#2a2a2a`), 20% probabilidad arena (`#d4b896`).
@@ -194,6 +200,7 @@ Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que 
 - **Verificación**: la barrera se ve como medio granular poroso, no como muro sólido. Se nota mezcla visual de partículas oscuras y claras.
 
 ### Fase 4 — Flechas de flujo (estáticas)
+
 - En `src/scene/flowArrows.js`: exportar `createFlowArrows(scene)`.
 - Crear ~6–8 `ArrowHelper` distribuidas en una cuadrícula dentro del acuífero, todas apuntando en `+X`, color `#ef4444`.
 - Las flechas deben estar en zonas visibles upstream (X negativo) y downstream (X positivo) de la barrera.
@@ -201,6 +208,7 @@ Cada fase es un commit verificable. No avanzar a la siguiente sin confirmar que 
 - **Verificación**: dirección del flujo evidente.
 
 ### Fase 5 — Pluma (sistema de partículas)
+
 Esta es la fase más compleja. Implementar incrementalmente.
 
 - En `src/simulation/physics.js`: exportar `darcyVelocity(K, i, n_e)` que devuelve `(K * i) / n_e`. Constante `N_E = 0.3`.
@@ -218,6 +226,7 @@ Esta es la fase más compleja. Implementar incrementalmente.
 - **Verificación**: pluma elíptica alargada upstream, transición de color visible dentro del muro, agua azul saliendo downstream.
 
 ### Fase 6 — Panel de control (lil-gui)
+
 - En `index.html`: agregar `<div id="gui-container"></div>`.
 - En `src/style.css`: `#gui-container { position: fixed; bottom: 16px; right: 16px; z-index: 10; }`.
 - En `src/ui/controlPanel.js`: exportar `createControlPanel(state)` donde `state` es un objeto reactivo compartido con la simulación.
@@ -252,6 +261,7 @@ Esta es la fase más compleja. Implementar incrementalmente.
 - **Verificación**: panel visible abajo a la derecha, todos los sliders responden, mover K o gradiente cambia visiblemente la velocidad de la pluma.
 
 ### Fase 7 — Overlay informativo (HTML)
+
 - En `src/ui/overlay.js`: crear elementos HTML superpuestos sobre el canvas.
   - Esquina superior izquierda: título "Sistema MUN — Barrera Reactiva Permeable" + subtítulo pequeño "Demo: Reto Marte | Escenario terrestre".
   - Debajo del título: leyenda compacta (cuadrito de color + nombre) para: Acuífero, Acuitardo, Barrera ZVI, Pluma contaminada (TCE/PCE), Agua tratada.
@@ -260,6 +270,7 @@ Esta es la fase más compleja. Implementar incrementalmente.
 - **Verificación**: información legible sin obstruir la simulación, leyenda corresponde a colores reales en escena.
 
 ### Fase 8 — Polish (último, no antes)
+
 - Activar sombras suaves si FPS lo permite.
 - `Stats.js` (de `three/addons/libs/stats.module.js`) en esquina, ocultable.
 - Animación de cámara al cargar (zoom-in suave desde `(30, 10, 30)` hasta posición inicial en 1.5s usando easing).
@@ -295,17 +306,45 @@ Esta es la fase más compleja. Implementar incrementalmente.
 
 ## 9. Fuentes científicas que respaldan el modelo
 
-| Decisión | Fuente |
-|---|---|
-| Configuración continuous wall, anclaje a acuitardo | Singh et al. (2023), *Sci. Total Environ.* 858:158838 |
-| Composición ZVI + arena (no 100% Fe⁰) | Lawrinenko, Kurwadkar & Wilkin (2023), *Geoscience Frontiers* 14(2):101494 |
-| Dimensiones realistas (Elizabeth City) | Wikipedia / EPA reports of TCE+Cr(VI) PRB, NC, 1996 |
-| Vía de decloración PCE→TCE→DCE→VC→etileno | Maymó-Gatell et al. (1999), *Dehalococcoides ethenogenes* 195 |
-| Productos finales (etileno + Cl⁻ + H₂O) | Reductive Dechlorination overview (ScienceDirect Topics) |
-| pH óptimo ZVI ~4.9 | Effects of pH on dechlorination of TCE by ZVI (PubMed 11348735) |
-| Anisotropía de dispersión 1m / 0.1m / 0.015m | Groundwater Velocity textbook (gw-project.org) |
-| Rango K para arena/grava 0.5–80 m/día | USGS Cape Cod aquifer studies |
-| Revisión general PRB y configuraciones | Budania & Dangayach (2023), *J. Environ. Manage.* 332:117343 |
-| Química/microbiología base PRB | Scherer et al. (2000) — texto fundacional |
+| Decisión                                           | Fuente                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Configuración continuous wall, anclaje a acuitardo | Singh et al. (2023), _Sci. Total Environ._ 858:158838                      |
+| Composición ZVI + arena (no 100% Fe⁰)              | Lawrinenko, Kurwadkar & Wilkin (2023), _Geoscience Frontiers_ 14(2):101494 |
+| Dimensiones realistas (Elizabeth City)             | Wikipedia / EPA reports of TCE+Cr(VI) PRB, NC, 1996                        |
+| Vía de decloración PCE→TCE→DCE→VC→etileno          | Maymó-Gatell et al. (1999), _Dehalococcoides ethenogenes_ 195              |
+| Productos finales (etileno + Cl⁻ + H₂O)            | Reductive Dechlorination overview (ScienceDirect Topics)                   |
+| pH óptimo ZVI ~4.9                                 | Effects of pH on dechlorination of TCE by ZVI (PubMed 11348735)            |
+| Anisotropía de dispersión 1m / 0.1m / 0.015m       | Groundwater Velocity textbook (gw-project.org)                             |
+| Rango K para arena/grava 0.5–80 m/día              | USGS Cape Cod aquifer studies                                              |
+| Revisión general PRB y configuraciones             | Budania & Dangayach (2023), _J. Environ. Manage._ 332:117343               |
+| Química/microbiología base PRB                     | Scherer et al. (2000) — texto fundacional                                  |
 
 Fases biológicas (Trametes versicolor, Pleurotus ostreatus, biochar) están documentadas en Folch et al. (2013), Kapahi & Sachdeva (2017), Bhatnagar et al. (2021), Gupta & Gupta (2022) — quedan reservadas para una iteración futura tipo "barrera biológica alternativa".
+
+### Fase 10 — Topografía y bordes orgánicos
+
+- Instalar `simplex-noise` para displacement de vértices.
+- Tapa superior del fill: PlaneGeometry con 64×32 segments, displacement
+  amplitud ~0.3, frecuencia ~0.15 → cerros suaves.
+- Interface fill/acuífero: ondulación amplitud ~0.15 (seed distinto).
+- Interface acuífero/acuitardo: ondulación amplitud ~0.2 (seed distinto).
+- Caras laterales del bloque permanecen rectas (mantiene legibilidad de
+  corte transversal).
+- Exportar `getSurfaceHeightAt(x, z)` desde geology.js para uso de Fase 11.
+- Vertex colors con variación de tono sutil en acuífero.
+
+### Fase 11 — Vegetación y decoración
+
+- 30–50 árboles vía InstancedMesh (3 tipos: pino, frondoso, alto).
+- 15–20 rocas (IcosahedronGeometry con jitter).
+- 10–15 arbustos (esferas achatadas verde oscuro).
+- Distribución pseudoaleatoria en X ∈ [-9, 9], Z ∈ [-3.5, 3.5],
+  excluyendo radio 1.5 alrededor de (0, \*, 0) para no obstruir etiqueta
+  de barrera.
+- Cada elemento se planta sobre superficie irregular usando
+  `getSurfaceHeightAt(x, z)`.
+
+**Invariantes que NO cambian en Fases 10–11**: dominio físico de la
+simulación, posición de la fuente de pluma (-7, 0.5, 0), posición de
+la barrera (x=0), lógica de partículas, panel de control, archivos en
+src/simulation/ y src/ui/.

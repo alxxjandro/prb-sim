@@ -15,6 +15,15 @@ export function createScene() {
   renderer.setPixelRatio(window.devicePixelRatio)
   renderer.setSize(window.innerWidth, window.innerHeight)
   renderer.setClearColor('#1a1a1f')
+  // Shadows are intentionally OFF (§8 condition: >50 FPS sustained required).
+  // The scene has 3 000 dynamic Points, a transparent aquifer pass, and an
+  // InstancedMesh of 400 grains — shadow maps would require every opaque mesh
+  // to be rendered twice per frame and stress mid-range laptops.  To enable:
+  //   renderer.shadowMap.enabled = true
+  //   renderer.shadowMap.type    = THREE.PCFSoftShadowMap
+  //   dirLight.castShadow        = true
+  //   …plus castShadow / receiveShadow on each geology/barrier mesh.
+  // Verify >50 FPS in Stats.js before committing.
 
   // --- Camera (§5.2) ---
   const camera = new THREE.PerspectiveCamera(
